@@ -41,10 +41,10 @@ jobs:
           set xfer:temp-file-name .in.*
           open -u "$SFTP_USERNAME","$SFTP_PASSWORD" -p "$SFTP_PORT" sftp://$SFTP_SERVER
           cd "$SFTP_REMOTE_PATH/wp-content" || exit 1
-          # 1. Fichiers nouveaux. 2. Extensions et thème tiers : comparés par taille (4 600 fichiers).
-          # 3. Notre code : toujours renvoyé, car « v1 » -> « v2 » garde la même taille.
-          mirror --reverse --only-missing --verbose --parallel=4 $ESSAI wp-content .
+          # 1. Extensions et thème tiers : comparés par taille (4 600 fichiers).
+          # 2. Notre code, toujours renvoyé (« v1 » -> « v2 » garde la même taille), nouveaux fichiers d'abord.
           mirror --reverse --ignore-time --verbose --parallel=4 --exclude ^mu-plugins/ $ESSAI wp-content .
+          mirror --reverse --only-missing --verbose --parallel=4 $ESSAI wp-content/mu-plugins mu-plugins
           mirror --reverse --verbose --parallel=4 $ESSAI wp-content/mu-plugins mu-plugins
           SCRIPT
           lftp -f deploy.lftp

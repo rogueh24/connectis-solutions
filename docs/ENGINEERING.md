@@ -19,8 +19,8 @@ Pipeline : `.github/workflows/deploy-wp-content.yml`.
 
 - **Déclencheur :** push sur `main` touchant `wp-content/**`, ou manuel. Le lancement manuel est par défaut un **essai à blanc**
   (liste ce qui partirait, n'envoie rien) ; pour envoyer : `gh workflow run deploy-wp-content.yml -f essai=false`.
-- **Mécanisme** (`lftp mirror --reverse`, SFTP, depuis le 22/12/2026), en trois passes : les fichiers nouveaux ; les extensions et le thème
-  tiers, comparés par **taille** (`--ignore-time`, 4 600 fichiers) ; **`mu-plugins/` toujours renvoyé en entier**, car « v1 » → « v2 » garde
+- **Mécanisme** (`lftp mirror --reverse`, SFTP, depuis le 22/12/2026), en deux temps : les extensions et le thème
+  tiers, comparés par **taille** (`--ignore-time`, 4 600 fichiers) ; puis **`mu-plugins/` toujours renvoyé en entier**, nouveaux fichiers d'abord, car « v1 » → « v2 » garde
   la même taille. Chaque fichier part sous un nom temporaire puis est renommé. **Aucune suppression distante** (pas de `--delete`) :
   supprimer un fichier du dépôt ne le supprime pas du serveur → utiliser l'API WordPress (`plugins/delete`) ou le File Manager du panneau.
 - **Limite connue :** dans une extension tierce, un fichier modifié sans changer de taille ne part pas. Après la mise à jour d'une extension
