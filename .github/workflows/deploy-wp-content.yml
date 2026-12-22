@@ -6,6 +6,11 @@ on:
     paths:
       - "wp-content/**"
   workflow_dispatch:
+    inputs:
+      essai:
+        description: "Essai à blanc : liste ce qui partirait, sans rien envoyer"
+        type: boolean
+        default: true
 
 jobs:
   deploy:
@@ -17,21 +22,30 @@ jobs:
       - name: "Installation de lftp"
         run: sudo apt-get update -qq && sudo apt-get install -y -qq lftp
 
-      - name: "Déploiement incrémental (lftp mirror, ne transfère que ce qui a changé)"
+      - name: "Déploiement incrémental (lftp mirror)"
         env:
           SFTP_SERVER: ${{ secrets.SFTP_SERVER }}
           SFTP_USERNAME: ${{ secrets.SFTP_USERNAME }}
           SFTP_PASSWORD: ${{ secrets.SFTP_PASSWORD }}
           SFTP_PORT: ${{ secrets.SFTP_PORT }}
           SFTP_REMOTE_PATH: ${{ secrets.SFTP_REMOTE_PATH }}
+          ESSAI: ${{ github.event_name == 'workflow_dispatch' && inputs.essai && '--dry-run' || '' }}
         run: |
           cat > deploy.lftp <<SCRIPT
           set sftp:auto-confirm yes
           set net:max-retries 2
           set net:timeout 20
           set mirror:parallel-transfer-count 4
+          # Chaque fichier part sous un nom temporaire puis est renommé : le site ne lit jamais un PHP à moitié écrit.
+          set xfer:use-temp-file yes
+          set xfer:temp-file-name .in.*
           open -u "$SFTP_USERNAME","$SFTP_PASSWORD" -p "$SFTP_PORT" sftp://$SFTP_SERVER
-          mirror --reverse --ignore-time --verbose --parallel=4 wp-content "$SFTP_REMOTE_PATH/wp-content"
+          cd "$SFTP_REMOTE_PATH/wp-content" || exit 1
+          # 1. Fichiers nouveaux. 2. Extensions et thème tiers : comparés par taille (4 600 fichiers).
+          # 3. Notre code : toujours renvoyé, car « v1 » -> « v2 » garde la même taille.
+          mirror --reverse --only-missing --verbose --parallel=4 $ESSAI wp-content .
+          mirror --reverse --ignore-time --verbose --parallel=4 --exclude ^mu-plugins/ $ESSAI wp-content .
+          mirror --reverse --verbose --parallel=4 $ESSAI wp-content/mu-plugins mu-plugins
           SCRIPT
           lftp -f deploy.lftp
           rm -f deploy.lftp

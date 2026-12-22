@@ -51,8 +51,8 @@ les secrets (`SFTP_SERVER`, `SFTP_USERNAME`, `SFTP_PASSWORD`, `SFTP_PORT`, `SFTP
 stockés côté GitHub (*Settings → Secrets and variables → Actions*).
 
 - Tout push sur `main` touchant `wp-content/**` déclenche `.github/workflows/deploy-wp-content.yml`
-  (synchronisation **incrémentale** via `lftp mirror` : seuls les fichiers dont la taille change sont envoyés).
-- Déclenchement manuel possible : `gh workflow run deploy-wp-content.yml`.
+  (synchronisation **incrémentale** via `lftp mirror` : nouveaux fichiers, extensions dont la taille change, et `mu-plugins/` toujours en entier).
+- Déclenchement manuel possible : `gh workflow run deploy-wp-content.yml` (essai à blanc ; ajouter `-f essai=false` pour envoyer).
 
 Détails complets, conventions et leçons apprises : **[docs/ENGINEERING.md](docs/ENGINEERING.md)**.
 

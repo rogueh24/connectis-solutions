@@ -17,14 +17,14 @@ agent) reprenne le projet sans redécouvrir les mêmes pièges.
 
 Pipeline : `.github/workflows/deploy-wp-content.yml`.
 
-- **Déclencheur :** push sur `main` touchant `wp-content/**`, ou manuel (`gh workflow run deploy-wp-content.yml`).
-- **Mécanisme :** `lftp mirror --reverse --ignore-time` (SFTP). Compare **la taille** des fichiers et ne
-  transfère que ce qui diffère (≈ 2 min au total). `--ignore-time` est indispensable : un checkout Git
-  donne à tous les fichiers un mtime « maintenant ». **Aucune suppression distante** (pas de `--delete`) :
-  supprimer un fichier du dépôt ne le supprime pas du serveur → utiliser l'API WordPress
-  (`plugins/delete`) ou le File Manager du panneau.
-- **Limite connue :** la comparaison par taille manque une modification qui conserverait exactement la
-  même taille. En cas de doute, supprimer le fichier côté serveur puis redéployer.
+- **Déclencheur :** push sur `main` touchant `wp-content/**`, ou manuel. Le lancement manuel est par défaut un **essai à blanc**
+  (liste ce qui partirait, n'envoie rien) ; pour envoyer : `gh workflow run deploy-wp-content.yml -f essai=false`.
+- **Mécanisme** (`lftp mirror --reverse`, SFTP, depuis le 22/12/2026), en trois passes : les fichiers nouveaux ; les extensions et le thème
+  tiers, comparés par **taille** (`--ignore-time`, 4 600 fichiers) ; **`mu-plugins/` toujours renvoyé en entier**, car « v1 » → « v2 » garde
+  la même taille. Chaque fichier part sous un nom temporaire puis est renommé. **Aucune suppression distante** (pas de `--delete`) :
+  supprimer un fichier du dépôt ne le supprime pas du serveur → utiliser l'API WordPress (`plugins/delete`) ou le File Manager du panneau.
+- **Limite connue :** dans une extension tierce, un fichier modifié sans changer de taille ne part pas. Après la mise à jour d'une extension
+  par le dépôt, vérifier sa version en ligne ; en cas de doute, supprimer le fichier côté serveur puis redéployer.
 - **Secrets** (GitHub → *Settings → Secrets and variables → Actions*) : `SFTP_SERVER`, `SFTP_USERNAME`,
   `SFTP_PASSWORD`, `SFTP_PORT`, `SFTP_REMOTE_PATH` (= `public_html`, chemin **relatif** au home du compte).
   Un mot de passe contenant une virgule casserait la syntaxe `open -u user,pass` de lftp.
@@ -138,8 +138,7 @@ diagnostic et son filet d'erreurs.
 | `connectis-branding.php` | CSS, bandeau d'identité, menu, import des logos | `connectis_branding_v1/v2` |
 
 Leçons :
-- **Le déploiement compare la taille des fichiers** : passer `= 1` à `= 2` ne change pas la taille, le fichier n'est
-  pas renvoyé. Toujours modifier aussi un commentaire (ex. « v2 : … ») quand on incrémente une version.
+- **`= 1` à `= 2` ne change pas la taille du fichier** : il n'était pas renvoyé. Réglé le 22/12/2026, `mu-plugins/` part toujours en entier.
 - **Les pages se réappliquent à la première requête suivant le déploiement** ; vérifier `/wp-json/connectis/v1/status`
   (`pages.version`, `seo`, `admin`, `branding`).
 - **Cache LiteSpeed** (`public,max-age=604800`) : tester avec un paramètre `?t=` ; les images portent `?v=<version>`.
@@ -166,8 +165,6 @@ Leçons :
 Autres leçons de la mise en ligne :
 - **Le cache LiteSpeed sert l'ancien HTML/CSS aux visiteurs** après un déploiement : `connectis-admin.php` compare une
   empreinte (taille + date des fichiers des mu-plugins) à chaque requête et purge le cache si elle change.
-- **La comparaison par taille** : incrémenter une constante de version sans changer la taille du fichier ne le
-  redéploie pas → modifier aussi un commentaire (« v11 : … »).
 - **Les données officielles** de l'entreprise se lisent via l'API publique
   `https://recherche-entreprises.api.gouv.fr/search?q=<SIREN>` (la page de l'Annuaire est rendue en JavaScript).
   Le capital et la date d'immatriculation figurent au RNE (INPI) ; le n° de TVA intracommunautaire se calcule

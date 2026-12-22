@@ -7,6 +7,10 @@ format AAAA-MM-JJ.
 
 Site terminé. Rien n'est prévu : les prochaines modifications se font **uniquement à la demande du client**.
 
+### Corrigé (2026-12-22) — déploiement
+- Un fichier de `mu-plugins/` modifié sans changer de taille ne partait pas sur le site : le dossier est maintenant toujours renvoyé. Envoi sous
+  nom temporaire, et essai à blanc par défaut au lancement manuel. Aucun changement sur le site.
+
 ## [1.3.0] - 2026-11-03 — Bureautique & impression, coordonnées, documents commerciaux
 
 ### Ajouté (2026-11-03) — conditions des contrats de service en ligne
